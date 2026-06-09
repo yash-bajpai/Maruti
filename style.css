@@ -1,0 +1,147 @@
+/* Base styles & variables */
+:root {
+    --primary-color: #00244a;
+    --primary-container: #003a70;
+    --secondary-color: #115cb9;
+    --background-color: #f8f9fa;
+    --outline-variant: #c3c6d1;
+    --outline-color: #737781;
+}
+
+body {
+    background-color: var(--background-color);
+    color: #171c1f;
+    font-family: 'IBM Plex Sans', sans-serif;
+}
+
+/* Custom scrollbars for data tables and panels */
+.enterprise-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.enterprise-scrollbar::-webkit-scrollbar-track {
+    background: #f6fafe;
+}
+
+.enterprise-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--outline-variant);
+    border-radius: 4px;
+}
+
+.enterprise-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--outline-color);
+}
+
+/* Tab Panel Switching states */
+.tab-panel {
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn 0.2s ease-out;
+}
+
+/* Active Nav state */
+.nav-item-active {
+    background-color: var(--secondary-color) !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    border-left: 4px solid #acc7ff;
+}
+
+/* Notifications Dropdown Animations */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-down {
+    animation: slideDown 0.15s ease-out forwards;
+}
+
+/* Modal Animations */
+@keyframes zoomIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-zoom-in {
+    animation: zoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Simple Fade-In */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.15s ease-out forwards;
+}
+
+/* Toast/Snackbar Styles */
+#toast {
+    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+}
+
+.toast-hidden {
+    opacity: 0;
+    transform: translateY(100px);
+    pointer-events: none;
+}
+
+.toast-visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+/* KPI progress bar expand animation */
+@keyframes expand {
+    from {
+        width: 0%;
+    }
+}
+
+.animate-expand {
+    animation: expand 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Highlight dynamic pulse */
+.pulse-error {
+    box-shadow: 0 0 0 0 rgba(186, 26, 26, 0.4);
+    animation: pulseRed 2s infinite;
+}
+
+@keyframes pulseRed {
+    0% {
+        box-shadow: 0 0 0 0 rgba(186, 26, 26, 0.4);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(186, 26, 26, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(186, 26, 26, 0);
+    }
+}
+
+/* Hover effects for lines status */
+.line-card-active:hover {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+}
