@@ -934,14 +934,16 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="dashboard-grid">
                         
                         <!-- Line A - Assembly -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line A - Assembly</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-1">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line A - Assembly</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line A - Assembly">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-1">
                                         <option value="line" selected>Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -954,6 +956,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-1"></canvas>
                             </div>
@@ -977,14 +980,16 @@
                         </div>
 
                         <!-- Line B - Machining -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line B - Machining</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-2">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line B - Machining</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line B - Machining">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-2">
                                         <option value="line">Line Chart</option>
                                         <option value="bar" selected>Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -997,6 +1002,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-2"></canvas>
                             </div>
@@ -1020,14 +1026,16 @@
                         </div>
 
                         <!-- Line C - Painting -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line C - Painting</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-3">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line C - Painting</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line C - Painting">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-3">
                                         <option value="line">Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area" selected>Area Chart</option>
@@ -1040,6 +1048,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-3"></canvas>
                             </div>
@@ -1063,14 +1072,16 @@
                         </div>
 
                         <!-- Line D - Stamping -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line D - Stamping</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-4">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line D - Stamping</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line D - Stamping">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-4">
                                         <option value="line">Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -1083,6 +1094,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-4"></canvas>
                             </div>
@@ -1106,14 +1118,16 @@
                         </div>
 
                         <!-- Line E - Welding -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line E - Welding</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-5">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line E - Welding</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line E - Welding">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-5">
                                         <option value="line">Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -1126,6 +1140,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-5"></canvas>
                             </div>
@@ -1149,14 +1164,16 @@
                         </div>
 
                         <!-- Line F - QA Test -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line F - QA Test</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-6">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line F - QA Test</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line F - QA Test">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-6">
                                         <option value="line">Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -1169,6 +1186,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-6"></canvas>
                             </div>
@@ -1192,14 +1210,16 @@
                         </div>
 
                         <!-- Line G - Packaging -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line G - Packaging</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-7">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line G - Packaging</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line G - Packaging">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-7">
                                         <option value="line">Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -1212,6 +1232,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-7"></canvas>
                             </div>
@@ -1235,14 +1256,16 @@
                         </div>
 
                         <!-- Line H - Logistics -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line H - Logistics</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-8">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line H - Logistics</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line H - Logistics">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-8">
                                         <option value="line">Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -1255,6 +1278,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-8"></canvas>
                             </div>
@@ -1278,14 +1302,16 @@
                         </div>
 
                         <!-- Line I - Engine -->
-                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden" onclick="switchTab('detail')">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h4 class="font-headline-md text-headline-md text-primary">Line I - Engine</h4>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
-                                </div>
-                                <div class="relative" onclick="event.stopPropagation()">
-                                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-9">
+                        <div class="bg-surface border border-outline-variant rounded-lg p-density-comfortable hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-primary">Line I - Engine</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Shift: Morning (06:00 - 14:00)</p>
+            </div>
+            <div class="flex flex-col gap-2 items-end z-10 relative shrink-0" onclick="event.stopPropagation()">
+                <button class="bg-primary text-on-primary font-body-sm text-xs px-3 py-1 rounded shadow hover:bg-primary-container whitespace-nowrap" onclick="openLineAnalysis(this)" data-line-name="Line I - Engine">View Analysis &rarr;</button>
+                <div class="relative w-full">
+                    <select class="chart-selector block w-full pl-3 pr-8 py-1 text-xs border border-outline-variant focus:outline-none focus:ring-secondary focus:border-secondary rounded-md bg-surface text-on-surface" data-target="chart-9">
                                         <option value="line">Line Chart</option>
                                         <option value="bar">Bar Chart</option>
                                         <option value="area">Area Chart</option>
@@ -1298,6 +1324,7 @@
                                     </select>
                                 </div>
                             </div>
+        </div>
                             <div class="chart-container flex-1 h-[200px] relative">
                                 <canvas id="chart-9"></canvas>
                             </div>
@@ -1321,6 +1348,111 @@
                         </div>
 
                     </div>
+                </div>
+            </main>
+            <!-- ========================================== -->
+            <!-- TAB 5: LINE ANALYSIS                       -->
+            <!-- ========================================== -->
+            <main id="panel-line-analysis" class="tab-panel hidden flex-1 overflow-y-auto p-container-margin relative">
+                <div class="max-w-[1600px] mx-auto flex flex-col gap-6">
+                    <!-- Page Header -->
+                    <div class="flex justify-between items-end shrink-0">
+                        <div>
+                            <h3 class="font-headline-xl text-headline-xl text-on-background mb-1" id="la-title">Line Analytics</h3>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-2">
+                                <span class="material-symbols-outlined text-outline text-[16px]">calendar_today</span>
+                                Shift Data
+                            </p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="flex items-center gap-2 px-4 py-2 border border-outline-variant bg-surface rounded text-on-surface font-body-sm text-body-sm hover:bg-surface-container-high transition-colors" onclick="goBackToOnePage()">
+                                <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+                                Back to One Page Analytics
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic KPI Summary Cards -->
+                    <section class="grid grid-cols-1 md:grid-cols-5 gap-4 shrink-0" id="la-kpis">
+                        <!-- KPI cards will be injected by app.js -->
+                    </section>
+
+                    <!-- Main Charts Row -->
+                    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 shrink-0">
+                        <!-- Pareto Chart -->
+                        <div class="lg:col-span-2 bg-surface border border-outline-variant rounded p-density-comfortable flex flex-col gap-4 shadow-sm relative">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-headline-md text-headline-md text-primary">Top Contributors Pareto</h4>
+                                </div>
+                            </div>
+                            <div class="flex-1 h-[250px] relative">
+                                <canvas id="la-pareto-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Right Chart (Group Distribution) -->
+                        <div class="bg-surface border border-outline-variant rounded p-density-comfortable flex flex-col gap-4 shadow-sm relative">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-headline-md text-headline-md text-primary">Group Distribution</h4>
+                                </div>
+                            </div>
+                            <div class="flex-1 h-[250px] relative">
+                                <canvas id="la-group-chart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Insights Row -->
+                    <section class="grid grid-cols-1 gap-6 shrink-0">
+                        <!-- Root Cause Insights -->
+                        <div class="bg-surface border border-outline-variant rounded p-density-comfortable flex flex-col gap-4 shadow-sm relative">
+                            <h4 class="font-headline-md text-headline-md text-primary border-b border-surface-container-highest pb-2">AI Diagnostics</h4>
+                            <ul id="la-insights" class="list-disc pl-5 font-body-sm text-body-sm text-on-surface-variant flex flex-col gap-2">
+                                <!-- Generated dynamically -->
+                            </ul>
+                        </div>
+                    </section>
+
+                    <!-- Matrix Table -->
+                    <section class="bg-surface border border-outline-variant rounded p-density-comfortable shadow-sm flex flex-col gap-4">
+                        <div class="flex justify-between items-end pb-2 border-b border-outline-variant">
+                            <div>
+                                <h4 class="font-headline-md text-headline-md text-primary">Detailed Contributor Matrix</h4>
+                                <p class="font-body-sm text-body-sm text-on-surface-variant">Click any row to drill down into raw detail records.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="relative w-64">
+                                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+                                    <input id="la-search-input" class="w-full bg-surface-container-low border border-outline-variant rounded pl-[32px] pr-2 py-1 font-body-sm text-body-sm focus:border-secondary outline-none" placeholder="Search Description..." type="text" onkeyup="handleLATableSearch(event)">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-surface-container-lowest border-b border-outline-variant text-on-surface-variant font-label-caps text-label-caps">
+                                        <th class="py-3 px-4 cursor-pointer hover:bg-surface-container-low" onclick="handleLATableSort('rank')">Rank <span id="la-sort-rank"></span></th>
+                                        <th class="py-3 px-4 cursor-pointer hover:bg-surface-container-low" onclick="handleLATableSort('description')">Alarm Description <span id="la-sort-description"></span></th>
+                                        <th class="py-3 px-4 cursor-pointer hover:bg-surface-container-low" onclick="handleLATableSort('occurrences')">Occurrences <span id="la-sort-occurrences"></span></th>
+                                        <th class="py-3 px-4 cursor-pointer hover:bg-surface-container-low" onclick="handleLATableSort('totalDowntime')">Total Downtime (s) <span id="la-sort-totalDowntime"></span></th>
+                                        <th class="py-3 px-4">Contribution %</th>
+                                        <th class="py-3 px-4 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="la-table-body" class="font-body-sm text-body-sm text-on-surface">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex justify-between items-center pt-2">
+                            <div class="font-body-sm text-body-sm text-on-surface-variant" id="la-table-info">Showing 0 to 0 of 0 entries</div>
+                            <div class="flex gap-1" id="la-table-pagination">
+                                <!-- Pagination -->
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </main>
 

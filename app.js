@@ -35,6 +35,14 @@ let state = {
     tablePagination: {
         page: 1,
         rowsPerPage: 10
+    },
+    laState: {
+        lineSlug: "",
+        search: "",
+        sortCol: "totalDowntime",
+        sortDir: "desc",
+        page: 1,
+        limit: 10
     }
 };
 
@@ -67,6 +75,12 @@ const lineMap = {
 window.addEventListener("DOMContentLoaded", () => {
     updateGlobalSearchPlaceholder();
     renderAll();
+    
+    // Check deep link routing for Line Analytics
+    const path = window.location.pathname;
+    if (path.startsWith('/line-analysis/')) {
+        sessionStorage.setItem('intendedRoute', path);
+    }
     
     // Add event listener to global header search input
     document.getElementById("global-search-input").addEventListener("input", (e) => {
@@ -122,9 +136,17 @@ function handleLogin(event) {
     document.getElementById("login-container").classList.add("hidden");
     document.getElementById("app-container").classList.remove("hidden");
     
-    // Boot active state to dashboard tab
-    switchTab("dashboard");
     showToast(`Welcome back, User ${empIdInput.value}!`);
+    
+    const intended = sessionStorage.getItem('intendedRoute');
+    if (intended && intended.startsWith('/line-analysis/')) {
+        const slug = intended.split('/line-analysis/')[1];
+        sessionStorage.removeItem('intendedRoute');
+        navigateToLineAnalysis(slug);
+    } else {
+        // Boot active state to dashboard tab
+        switchTab("dashboard");
+    }
 }
 
 function handleLogout() {
@@ -1004,7 +1026,297 @@ function handleManualAlarmSubmit(e) {
 }
 
 // ==========================================
-// 10. EXPORT DATA (CSV)
+// 10. LINE ANALYTICS (DRILL-DOWN)
+// ==========================================
+
+function formatDuration(seconds) {
+    if (!seconds) return "0s";
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+}
+
+function openLineAnalysis(btnEl) {
+    const lineName = btnEl.getAttribute('data-line-name') || btnEl.closest('.bg-surface').querySelector('h4').innerText;
+    let slug = 'unknown';
+    const clean = lineName.toLowerCase();
+    if (clean.includes('assembly')) slug = 'assembly';
+    else if (clean.includes('machining')) slug = 'machining';
+    else if (clean.includes('painting') || clean.includes('paint')) slug = 'painting';
+    else if (clean.includes('stamping') || clean.includes('stamp')) slug = 'stamping';
+    else if (clean.includes('welding') || clean.includes('weld')) slug = 'welding';
+    else if (clean.includes('qatest') || clean.includes('qa')) slug = 'qatest';
+    else if (clean.includes('packaging') || clean.includes('package')) slug = 'packaging';
+    else if (clean.includes('logistics') || clean.includes('logistic')) slug = 'logistics';
+    else if (clean.includes('engine')) slug = 'engine';
+    
+    navigateToLineAnalysis(slug);
+}
+
+function navigateToLineAnalysis(slug) {
+    state.laState.lineSlug = slug;
+    state.laState.page = 1;
+    state.laState.search = "";
+    
+    // Update URL without reloading
+    window.history.pushState({}, '', `/line-analysis/${slug}`);
+    
+    switchTab('line-analysis');
+    renderLineAnalysis();
+}
+
+function goBackToOnePage() {
+    window.history.pushState({}, '', '/');
+    switchTab('one-page');
+}
+
+async function renderLineAnalysis() {
+    try {
+        const queryParams = new URLSearchParams({
+            search: state.laState.search,
+            sortCol: state.laState.sortCol,
+            sortDir: state.laState.sortDir,
+            page: state.laState.page,
+            limit: state.laState.limit
+        });
+        
+        const response = await fetch(`/api/line-analysis/${state.laState.lineSlug}?${queryParams.toString()}`);
+        if (!response.ok) throw new Error('Network response was not ok');
+        const data = await response.json();
+        
+        // 1. Update Header
+        document.getElementById('la-title').innerText = `${data.lineName} Analytics`;
+        
+        // 2. Update KPIs
+        const kpis = data.kpis;
+        document.getElementById('la-kpis').innerHTML = `
+            <div class="bg-surface border border-outline-variant p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-start mb-2">
+                    <span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Total Alarms</span>
+                    <span class="material-symbols-outlined text-outline text-[16px]">warning</span>
+                </div>
+                <div class="font-data-mono text-headline-xl text-on-background font-semibold">${kpis.totalAlarms}</div>
+            </div>
+            <div class="bg-surface border border-outline-variant p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-start mb-2">
+                    <span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Total Downtime</span>
+                    <span class="material-symbols-outlined text-outline text-[16px]">timer_off</span>
+                </div>
+                <div class="font-data-mono text-headline-xl text-on-background font-semibold">${formatDuration(kpis.totalDowntime)}</div>
+            </div>
+            <div class="bg-surface border border-outline-variant p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-start mb-2">
+                    <span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Availability</span>
+                    <span class="material-symbols-outlined text-outline text-[16px]">check_circle</span>
+                </div>
+                <div class="font-data-mono text-headline-xl text-primary font-semibold">${kpis.availability}%</div>
+            </div>
+            <div class="bg-surface border border-outline-variant p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-start mb-2">
+                    <span class="font-label-caps text-label-caps text-on-surface-variant uppercase">MTTR</span>
+                    <span class="material-symbols-outlined text-outline text-[16px]">build</span>
+                </div>
+                <div class="font-data-mono text-headline-xl text-on-background font-semibold">${kpis.mttr}s</div>
+            </div>
+            <div class="bg-surface border border-outline-variant p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-start mb-2">
+                    <span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Critical Count</span>
+                    <span class="material-symbols-outlined text-error text-[16px]">error</span>
+                </div>
+                <div class="font-data-mono text-headline-xl text-error font-semibold">${kpis.criticalCount}</div>
+            </div>
+        `;
+        
+        // 3. Render Insights
+        const insightsHtml = data.insights.map(i => `<li>${i}</li>`).join('');
+        document.getElementById('la-insights').innerHTML = insightsHtml;
+        
+        // 4. Render Table
+        renderLATable(data);
+        
+        // 5. Render Charts
+        renderLACharts(data);
+        
+    } catch (err) {
+        console.error("Error fetching line analysis:", err);
+        showToast("Error loading line analytics.", "error");
+    }
+}
+
+function drillDownToDetail(lineName, description) {
+    // Navigate to Detail Sheet tab
+    state.tableFilters.line = lineName;
+    state.tableFilters.search = description;
+    
+    // Switch tab
+    switchTab('detail');
+    
+    // Update the UI dropdowns/search to reflect new filters
+    const searchEl = document.getElementById("table-search");
+    if(searchEl) searchEl.value = description;
+    
+    const lineFilterEl = document.getElementById("table-line-filter");
+    if(lineFilterEl) lineFilterEl.value = lineName;
+    
+    // Trigger render
+    renderDetailPage();
+    showToast(`Drill-down: Showing raw logs for '${description}'`);
+}
+
+function renderLATable(data) {
+    const tbody = document.getElementById('la-table-body');
+    if (!data.tableData || data.tableData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-on-surface-variant">No data available.</td></tr>`;
+    } else {
+        tbody.innerHTML = data.tableData.map(row => `
+            <tr class="border-b border-surface-container-highest hover:bg-surface-container-low transition-colors cursor-pointer" onclick="drillDownToDetail('${data.lineName}', '${row.description.replace(/'/g, "\\'")}')">
+                <td class="py-3 px-4 font-bold text-primary">#${row.rank}</td>
+                <td class="py-3 px-4 max-w-[300px] truncate" title="${row.description}">${row.description}</td>
+                <td class="py-3 px-4">${row.occurrences}</td>
+                <td class="py-3 px-4 font-data-mono">${row.totalDowntime}s</td>
+                <td class="py-3 px-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-12 inline-block">${row.contribution}%</span>
+                        <div class="w-20 h-1.5 bg-surface-container rounded overflow-hidden">
+                            <div class="h-full bg-secondary" style="width: ${row.contribution}%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td class="py-3 px-4 text-center">
+                    <button class="text-secondary hover:text-primary transition-colors" title="Drill Down">
+                        <span class="material-symbols-outlined text-[18px]">search</span>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    // Update Pagination Info
+    const start = (data.page - 1) * 10 + 1;
+    const end = Math.min(start + 9, data.totalCount);
+    document.getElementById('la-table-info').innerText = `Showing ${start} to ${end} of ${data.totalCount} entries`;
+    
+    // Render pagination buttons
+    const pagContainer = document.getElementById('la-table-pagination');
+    let pagHtml = `<button class="px-2 py-1 text-xs border border-outline-variant rounded hover:bg-surface-container disabled:opacity-50" onclick="goToLAPage(${data.page - 1})" ${data.page === 1 ? 'disabled' : ''}>Prev</button>`;
+    pagHtml += `<span class="px-3 py-1 text-xs text-on-surface-variant">Page ${data.page} of ${data.totalPages}</span>`;
+    pagHtml += `<button class="px-2 py-1 text-xs border border-outline-variant rounded hover:bg-surface-container disabled:opacity-50" onclick="goToLAPage(${data.page + 1})" ${data.page >= data.totalPages ? 'disabled' : ''}>Next</button>`;
+    pagContainer.innerHTML = pagHtml;
+    
+    // Update sort indicators
+    ['rank', 'description', 'occurrences', 'totalDowntime'].forEach(col => {
+        const ind = document.getElementById(`la-sort-${col}`);
+        if(ind) ind.innerHTML = '';
+        if (state.laState.sortCol === col) {
+            ind.innerHTML = `<span class="material-symbols-outlined text-[14px] align-middle">${state.laState.sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward'}</span>`;
+        }
+    });
+}
+
+function handleLATableSearch(e) {
+    state.laState.search = e.target.value;
+    state.laState.page = 1;
+    renderLineAnalysis();
+}
+
+function handleLATableSort(column) {
+    if (state.laState.sortCol === column) {
+        state.laState.sortDir = state.laState.sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+        state.laState.sortCol = column;
+        state.laState.sortDir = 'desc'; // Default to desc for new columns
+    }
+    renderLineAnalysis();
+}
+
+function goToLAPage(page) {
+    state.laState.page = page;
+    renderLineAnalysis();
+}
+
+let laGroupChartInstance = null;
+let laParetoChartInstance = null;
+let currentLAData = null; // Store to rebuild charts easily
+
+function renderLACharts(data) {
+    currentLAData = data;
+    
+    // 2. Group Chart (Pie)
+    const ctxGroup = document.getElementById('la-group-chart').getContext('2d');
+    if (laGroupChartInstance) laGroupChartInstance.destroy();
+    
+    const gLabels = Object.keys(data.groupCounts);
+    const gData = Object.values(data.groupCounts);
+    
+    laGroupChartInstance = new Chart(ctxGroup, {
+        type: 'doughnut',
+        data: {
+            labels: gLabels,
+            datasets: [{
+                data: gData,
+                backgroundColor: [chartColors.blue, chartColors.red, chartColors.lightBlue, chartColors.grey, chartColors.darkGrey, '#f59e0b', '#10b981'],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'right', labels: { boxWidth: 12 } }
+            }
+        }
+    });
+    
+    // 3. Pareto Chart
+    const ctxPareto = document.getElementById('la-pareto-chart').getContext('2d');
+    if (laParetoChartInstance) laParetoChartInstance.destroy();
+    
+    laParetoChartInstance = new Chart(ctxPareto, {
+        type: 'bar',
+        data: {
+            labels: data.paretoData.map(d => d.description.length > 20 ? d.description.substring(0, 20) + '...' : d.description),
+            datasets: [
+                {
+                    label: 'Cumulative %',
+                    type: 'line',
+                    data: data.paretoData.map(d => d.cumPercent),
+                    borderColor: chartColors.red,
+                    backgroundColor: chartColors.red,
+                    borderWidth: 2,
+                    yAxisID: 'y1',
+                    tension: 0.1
+                },
+                {
+                    label: 'Downtime (s)',
+                    data: data.paretoData.map(d => d.totalDowntime),
+                    backgroundColor: chartColors.blue,
+                    yAxisID: 'y'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Downtime (s)' } },
+                y1: { beginAtZero: true, position: 'right', max: 100, title: { display: true, text: 'Cumulative %' }, grid: { drawOnChartArea: false } },
+                x: { display: false } // Hide X axis labels to save space, rely on tooltips
+            }
+        }
+    });
+}
+
+function rebuildLAChart() {
+    if (currentLAData) {
+        renderLACharts(currentLAData);
+    }
+}
+
+// ==========================================
+// 11. EXPORT DATA (CSV)
 // ==========================================
 function exportData(exportType) {
     showToast(`Generating ${exportType.toUpperCase()} report...`);
