@@ -2,7 +2,9 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const multer = require('multer');
 const Alarm = require('./models/Alarm');
+const { importExcelData } = require('./utils/excelImport');
 
 const envPath = path.resolve(__dirname, '../.env');
 require('dotenv').config({ path: envPath });
@@ -16,6 +18,20 @@ app.use(express.json());
 
 // Serve static frontend files from parent directory
 app.use(express.static(path.join(__dirname, '../')));
+
+// Configure multer for file uploads (memory storage for Excel files)
+const upload = multer({
+    storage: multer.memoryStorage(),
+    fileFilter: (req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase();
+        if (['.xlsx', '.xls'].includes(ext)) {
+            cb(null, true);
+        } else {
+            cb(new Error('Only .xlsx and .xls files are allowed'), false);
+        }
+    },
+    limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
+});
 
 const mongooseOptions = {
     serverSelectionTimeoutMS: 15000,
@@ -464,11 +480,53 @@ app.get('/api/line-analysis/:line', async (req, res) => {
     }
 });
 
+// POST /api/upload-excel
+// Handles admin Excel file uploads with merge or replace modes
+app.post('/api/upload-excel', upload.single('file'), async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: 'No file uploaded' });
+        }
+        
+        const uploadMode = req.body.uploadMode || 'merge';
+        const startTime = Date.now();
+        
+        // Validate upload mode
+        if (!['merge', 'replace'].includes(uploadMode)) {
+            return res.status(400).json({ error: 'Invalid upload mode. Must be "merge" or "replace".' });
+        }
+        
+        console.log(`[Upload] Starting upload: mode=${uploadMode}, file=${req.file.originalname}`);
+        
+        // Use shared import utility
+        const result = await importExcelData(req.file.buffer, { mode: uploadMode });
+        
+        if (!result.success) {
+            return res.status(400).json({ 
+                error: result.error || 'Excel import failed' 
+            });
+        }
+        
+        const timeTaken = Math.round((Date.now() - startTime) / 1000);
+        
+        console.log(`[Upload] Success: ${result.recordsRead} read, ${result.insertedCount} inserted, ${result.updatedCount} updated, ${timeTaken}s`);
+        
+        res.json({
+            success: true,
+            filename: req.file.originalname,
+            recordsRead: result.recordsRead,
+            insertedCount: result.insertedCount,
+            updatedCount: result.updatedCount,
+            timeTaken
+        });
+        
+    } catch (err) {
+        console.error('[Upload] Error:', err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // Fallback for SPA or unknown routes
 app.use((req, res) => {
     res.sendFile(path.join(__dirname, '../index.html'));
-});
-
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
 });

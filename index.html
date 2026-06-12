@@ -167,7 +167,7 @@
                                 <input class="peer appearance-none w-4 h-4 border border-outline rounded-[3px] bg-surface checked:bg-primary checked:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed focus:ring-offset-1 focus:ring-offset-surface-container-lowest transition-colors cursor-pointer" id="remember" name="remember" type="checkbox"/>
                                 <span class="material-symbols-outlined absolute text-on-primary text-[14px] opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity">check</span>
                             </div>
-                            <span class="font-body-md text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors select-none">Remember me</span>
+                            <span class="font-body-md text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors select-none">Admin Access</span>
                         </label>
                         <a class="font-body-md text-body-md text-secondary hover:text-on-secondary-fixed-variant transition-colors font-medium" href="#" onclick="showForgotPasswordToast()">
                             Forgot credentials?
@@ -253,13 +253,23 @@
             
             <!-- Header / Top Bar -->
             <header class="flex justify-between items-center h-16 px-gutter bg-surface-container-lowest border-b border-outline-variant shrink-0 z-40">
-                <!-- Title -->
-                <div class="flex items-center">
+                <!-- Title and Admin Badge -->
+                <div class="flex items-center gap-3">
                     <h2 class="font-headline-lg text-headline-lg text-primary font-bold tracking-tight">Industrial Analytics</h2>
+                    <div id="admin-badge" class="hidden px-2.5 py-1 bg-error-container text-on-error-container rounded-sm flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px]">shield</span>
+                        <span class="font-label-caps text-label-caps text-[11px] font-bold">ADMIN MODE</span>
+                    </div>
                 </div>
                 
                 <!-- Actions -->
                 <div class="flex items-center gap-container-margin">
+                    <!-- Admin Upload Button (hidden by default) -->
+                    <button id="admin-upload-btn" class="hidden px-4 py-2 bg-secondary text-on-secondary font-body-sm text-body-sm rounded hover:bg-on-secondary active:bg-secondary-container transition-all duration-150 flex items-center gap-2" title="Upload Excel Data" onclick="openUploadModal()">
+                        <span class="material-symbols-outlined text-[18px]">upload_file</span>
+                        <span class="hidden md:inline">Upload Excel Sheet</span>
+                    </button>
+                    
                     <!-- Search bar -->
                     <div class="relative w-64 hidden lg:block">
                         <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
@@ -370,6 +380,92 @@
                             <button type="submit" class="px-4 py-2 bg-primary text-on-primary rounded hover:bg-primary-container font-body-sm text-body-sm font-semibold shadow-sm">Save Alarm</button>
                         </div>
                     </form>
+                </div>
+            </div>
+
+            <!-- Excel Upload Modal -->
+            <div id="upload-excel-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-2xl w-full max-w-lg overflow-hidden animate-zoom-in">
+                    <div class="px-6 py-4 bg-secondary text-on-secondary flex justify-between items-center">
+                        <h3 class="font-headline-md text-body-lg font-bold">Upload Excel Sheet</h3>
+                        <button class="text-on-secondary hover:opacity-80 flex items-center" onclick="closeUploadModal()">
+                            <span class="material-symbols-outlined">close</span>
+                        </button>
+                    </div>
+                    <form id="upload-excel-form" class="p-6 flex flex-col gap-4" onsubmit="handleExcelUpload(event)">
+                        <!-- Upload Mode Selection -->
+                        <div class="flex flex-col gap-2">
+                            <label class="font-label-caps text-label-caps text-on-surface-variant uppercase font-semibold">Upload Mode</label>
+                            <div class="flex gap-4">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="uploadMode" value="merge" checked class="w-4 h-4 accent-secondary" required/>
+                                    <span class="font-body-sm text-body-sm text-on-surface">Merge (Preserve existing)</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="uploadMode" value="replace" class="w-4 h-4 accent-error" required/>
+                                    <span class="font-body-sm text-body-sm text-on-surface">Replace (Clear & reload)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- File Selection -->
+                        <div class="flex flex-col gap-1">
+                            <label class="font-label-caps text-label-caps text-on-surface-variant uppercase">Excel File (.xlsx, .xls)</label>
+                            <div class="relative border-2 border-dashed border-outline-variant rounded-lg p-4 text-center bg-surface-container-lowest hover:border-secondary transition-colors">
+                                <input type="file" id="excel-file" accept=".xlsx,.xls" class="hidden" required onchange="updateFileLabel()"/>
+                                <button type="button" class="flex flex-col items-center justify-center w-full cursor-pointer" onclick="document.getElementById('excel-file').click()">
+                                    <span class="material-symbols-outlined text-secondary text-[32px] mb-1">upload_file</span>
+                                    <span class="font-body-sm text-body-sm text-on-surface-variant">Click to select file or drag & drop</span>
+                                    <span id="file-name" class="font-body-sm text-body-sm text-secondary font-semibold mt-1" style="display: none;"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Loading State Progress Bar -->
+                        <div id="upload-progress-container" class="hidden flex flex-col gap-2">
+                            <div class="w-full bg-surface-container rounded-full h-2">
+                                <div id="upload-progress-bar" class="bg-secondary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <span class="font-body-sm text-body-sm text-on-surface-variant text-center">Uploading...</span>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-3 justify-end mt-4">
+                            <button type="button" class="px-4 py-2 border border-outline-variant rounded hover:bg-surface-container text-on-surface font-body-sm text-body-sm" onclick="closeUploadModal()" id="upload-cancel-btn">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-secondary text-on-secondary rounded hover:bg-on-secondary-fixed-variant font-body-sm text-body-sm font-semibold shadow-sm transition-all" id="upload-submit-btn">Upload</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Upload Success Popup -->
+            <div id="upload-success-popup" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-2xl w-full max-w-sm overflow-hidden animate-zoom-in">
+                    <div class="px-6 py-6 flex flex-col items-center text-center">
+                        <div class="w-16 h-16 rounded-full bg-secondary-container flex items-center justify-center mb-4">
+                            <span class="material-symbols-outlined text-secondary text-[32px]">check_circle</span>
+                        </div>
+                        <h3 class="font-headline-md text-body-lg text-on-surface font-bold mb-4">Upload Successful</h3>
+                        <div class="w-full space-y-3 mb-6 text-left">
+                            <div class="flex justify-between p-3 bg-surface-container rounded">
+                                <span class="font-body-sm text-body-sm text-on-surface-variant">Records Read:</span>
+                                <span id="success-records-read" class="font-body-sm text-body-sm font-semibold text-on-surface">0</span>
+                            </div>
+                            <div class="flex justify-between p-3 bg-surface-container rounded">
+                                <span class="font-body-sm text-body-sm text-on-surface-variant">Inserted:</span>
+                                <span id="success-inserted" class="font-body-sm text-body-sm font-semibold text-on-surface">0</span>
+                            </div>
+                            <div class="flex justify-between p-3 bg-surface-container rounded">
+                                <span class="font-body-sm text-body-sm text-on-surface-variant">Updated:</span>
+                                <span id="success-updated" class="font-body-sm text-body-sm font-semibold text-on-surface">0</span>
+                            </div>
+                            <div class="flex justify-between p-3 bg-surface-container rounded">
+                                <span class="font-body-sm text-body-sm text-on-surface-variant">Time Taken:</span>
+                                <span id="success-time" class="font-body-sm text-body-sm font-semibold text-on-surface">0s</span>
+                            </div>
+                        </div>
+                        <button class="w-full px-4 py-3 bg-secondary text-on-secondary rounded font-body-sm text-body-sm font-semibold hover:bg-on-secondary-fixed-variant transition-all" onclick="closeUploadSuccessPopup()">Close</button>
+                    </div>
                 </div>
             </div>
 

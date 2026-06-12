@@ -75,6 +75,7 @@ const lineMap = {
 window.addEventListener("DOMContentLoaded", () => {
     updateGlobalSearchPlaceholder();
     renderAll();
+    displayAdminMode();
     
     // Check deep link routing for Line Analytics
     const path = window.location.pathname;
@@ -126,17 +127,25 @@ function handleLogin(event) {
     event.preventDefault();
     const empIdInput = document.getElementById("emp_id");
     const passwordInput = document.getElementById("password");
+    const adminCheckbox = document.getElementById("remember");
     
     if (empIdInput.value.trim() === "" || passwordInput.value.trim() === "") {
         showToast("Error: Fields cannot be empty");
         return;
     }
     
+    // Store admin access mode in localStorage
+    const isAdmin = adminCheckbox.checked ? "true" : "false";
+    localStorage.setItem("isAdmin", isAdmin);
+    
     // Switch layouts
     document.getElementById("login-container").classList.add("hidden");
     document.getElementById("app-container").classList.remove("hidden");
     
-    showToast(`Welcome back, User ${empIdInput.value}!`);
+    // Display admin UI if needed
+    displayAdminMode();
+    
+    showToast(`Welcome back, User ${empIdInput.value}!${adminCheckbox.checked ? ' (Admin Mode)' : ''}`);
     
     const intended = sessionStorage.getItem('intendedRoute');
     if (intended && intended.startsWith('/line-analysis/')) {
@@ -150,6 +159,9 @@ function handleLogin(event) {
 }
 
 function handleLogout() {
+    // Clear admin mode from localStorage
+    localStorage.removeItem("isAdmin");
+    
     // Show login box and hide application container
     document.getElementById("app-container").classList.add("hidden");
     document.getElementById("login-container").classList.remove("hidden");
@@ -161,6 +173,187 @@ function handleLogout() {
 
 function showForgotPasswordToast() {
     showToast("Password reset request sent to Maruti SAP Administrator.");
+}
+
+// ==========================================
+// ADMIN MODE FUNCTIONS
+// ==========================================
+
+/**
+ * Display admin UI elements if user has admin access
+ */
+function displayAdminMode() {
+    const isAdmin = localStorage.getItem("isAdmin") === "true";
+    const adminBadge = document.getElementById("admin-badge");
+    const uploadBtn = document.getElementById("admin-upload-btn");
+    
+    if (isAdmin) {
+        adminBadge.classList.remove("hidden");
+        uploadBtn.classList.remove("hidden");
+    } else {
+        adminBadge.classList.add("hidden");
+        uploadBtn.classList.add("hidden");
+    }
+}
+
+/**
+ * Open the Excel upload modal
+ */
+function openUploadModal() {
+    const isAdmin = localStorage.getItem("isAdmin") === "true";
+    if (!isAdmin) {
+        showToast("Admin access required for uploads");
+        return;
+    }
+    
+    const modal = document.getElementById("upload-excel-modal");
+    modal.classList.remove("hidden");
+    document.getElementById("excel-file").value = "";
+    document.getElementById("file-name").style.display = "none";
+    document.getElementById("upload-progress-container").classList.add("hidden");
+    document.getElementById("upload-cancel-btn").disabled = false;
+    document.getElementById("upload-submit-btn").disabled = false;
+}
+
+/**
+ * Close the Excel upload modal
+ */
+function closeUploadModal() {
+    const modal = document.getElementById("upload-excel-modal");
+    modal.classList.add("hidden");
+    document.getElementById("excel-file").value = "";
+    document.getElementById("file-name").style.display = "none";
+    document.getElementById("upload-progress-container").classList.add("hidden");
+}
+
+/**
+ * Update the file label when a file is selected
+ */
+function updateFileLabel() {
+    const fileInput = document.getElementById("excel-file");
+    const fileNameSpan = document.getElementById("file-name");
+    
+    if (fileInput.files && fileInput.files[0]) {
+        fileNameSpan.textContent = fileInput.files[0].name;
+        fileNameSpan.style.display = "block";
+    } else {
+        fileNameSpan.style.display = "none";
+    }
+}
+
+/**
+ * Handle Excel file upload
+ */
+async function handleExcelUpload(event) {
+    event.preventDefault();
+    
+    const fileInput = document.getElementById("excel-file");
+    const uploadMode = document.querySelector('input[name="uploadMode"]:checked').value;
+    
+    if (!fileInput.files || fileInput.files.length === 0) {
+        showToast("Please select a file");
+        return;
+    }
+    
+    const file = fileInput.files[0];
+    
+    // Validate file type
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['xlsx', 'xls'].includes(ext)) {
+        showToast("Only .xlsx and .xls files are allowed");
+        return;
+    }
+    
+    // Confirm if replace mode
+    if (uploadMode === 'replace') {
+        const confirmed = confirm("⚠️ WARNING: This will permanently replace ALL existing alarm data.\n\nAre you sure you want to continue?");
+        if (!confirmed) {
+            showToast("Upload cancelled");
+            return;
+        }
+    }
+    
+    try {
+        document.getElementById("upload-progress-container").classList.remove("hidden");
+        document.getElementById("upload-cancel-btn").disabled = true;
+        document.getElementById("upload-submit-btn").disabled = true;
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('uploadMode', uploadMode);
+        
+        const response = await fetch('/api/upload-excel', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(result.error || 'Upload failed');
+        }
+        
+        closeUploadModal();
+        showUploadSuccessPopup(result);
+        
+    } catch (err) {
+        console.error('Upload error:', err);
+        showToast(`Upload error: ${err.message}`);
+        document.getElementById("upload-cancel-btn").disabled = false;
+        document.getElementById("upload-submit-btn").disabled = false;
+        document.getElementById("upload-progress-container").classList.add("hidden");
+    }
+}
+
+/**
+ * Display upload success popup with results
+ */
+function showUploadSuccessPopup(result) {
+    document.getElementById("success-records-read").textContent = result.recordsRead;
+    document.getElementById("success-inserted").textContent = result.insertedCount;
+    document.getElementById("success-updated").textContent = result.updatedCount;
+    document.getElementById("success-time").textContent = `${result.timeTaken}s`;
+    
+    const popup = document.getElementById("upload-success-popup");
+    popup.classList.remove("hidden");
+}
+
+/**
+ * Close the upload success popup and refresh active tab
+ */
+function closeUploadSuccessPopup() {
+    const popup = document.getElementById("upload-success-popup");
+    popup.classList.add("hidden");
+    
+    // Refresh the currently active tab
+    refreshActiveTabData();
+}
+
+/**
+ * Refresh data in the currently active dashboard tab
+ */
+function refreshActiveTabData() {
+    console.log(`[Upload] Refreshing active tab: ${activeTab}`);
+    showToast("Refreshing dashboard data...");
+    
+    switch(activeTab) {
+        case 'dashboard':
+            renderDashboard();
+            break;
+        case 'detail':
+            renderDetailPage();
+            break;
+        case 'summary':
+            renderSummaryPage();
+            break;
+        case 'one-page':
+            initAllCharts();
+            break;
+        default:
+            renderDashboard();
+    }
+    
+    showToast("Dashboard updated with new data");
 }
 
 function switchTab(tabId) {
