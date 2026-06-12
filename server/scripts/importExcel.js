@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const xlsx = require('xlsx');
 const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 const Alarm = require('../models/Alarm');
 
 const mongoURI = process.env.MONGO_URI || 'mongodb://localhost:27017/maruti_alarm_db';

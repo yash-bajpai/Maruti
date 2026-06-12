@@ -28,6 +28,11 @@ __pycache__/
 .venv/
 venv/
 
+# Large data files
+*.xlsx
+*.xls
+*.csv
+
 # Editor / IDE settings
 .vscode/
 .idea/

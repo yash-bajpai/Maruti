@@ -4,6 +4,9 @@ const cors = require('cors');
 const path = require('path');
 const Alarm = require('./models/Alarm');
 
+const envPath = path.resolve(__dirname, '../.env');
+require('dotenv').config({ path: envPath });
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/maruti_alarm_db';
@@ -14,11 +17,24 @@ app.use(express.json());
 // Serve static frontend files from parent directory
 app.use(express.static(path.join(__dirname, '../')));
 
-mongoose.connect(MONGO_URI).then(() => {
-    console.log('Connected to MongoDB.');
-}).catch(err => {
-    console.error('Failed to connect to MongoDB', err);
-});
+const mongooseOptions = {
+    serverSelectionTimeoutMS: 15000,
+    connectTimeoutMS: 10000,
+    family: 4,
+    bufferCommands: false
+};
+
+mongoose.connect(MONGO_URI, mongooseOptions)
+    .then(() => {
+        console.log('Connected to MongoDB.');
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    })
+    .catch(err => {
+        console.error('Failed to connect to MongoDB', err);
+        process.exit(1);
+    });
 
 // Helper to build match query from filters
 function buildMatchQuery(req) {
