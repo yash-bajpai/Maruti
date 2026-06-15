@@ -27,6 +27,28 @@ async function importExcelData(fileBuffer, options = { mode: 'merge' }) {
         
         console.log(`[Excel Import] Parsed ${data.length} records from Excel.`);
         
+        // Normalize ids and deduplicate rows by id
+        const dedupedRecords = [];
+        const recordById = new Map();
+
+        data.forEach((record, index) => {
+            if (record.id == null || record.id === '') {
+                throw new Error(`Excel import failed: missing id on row ${index + 2}`);
+            }
+            const normalizedId = String(record.id).trim();
+            record.id = normalizedId;
+            recordById.set(normalizedId, record);
+        });
+
+        const duplicateRows = data.length - recordById.size;
+        const recordsToWrite = Array.from(recordById.values());
+
+        if (duplicateRows > 0) {
+            console.log(`[Excel Import] Found ${duplicateRows} duplicate row(s) by id and collapsed them into ${recordsToWrite.length} unique records.`);
+        }
+
+        console.log(`[Excel Import] Using ${recordsToWrite.length} unique record(s) for bulk operations.`);
+
         // If mode is 'replace', clear existing data first
         if (options.mode === 'replace') {
             console.log('[Excel Import] Mode: REPLACE - Clearing existing alarm data...');
@@ -37,7 +59,7 @@ async function importExcelData(fileBuffer, options = { mode: 'merge' }) {
         }
         
         // Build bulk operations
-        const bulkOps = data.map(record => ({
+        const bulkOps = recordsToWrite.map(record => ({
             updateOne: {
                 filter: { id: record.id },
                 update: { $set: record },
@@ -53,10 +75,22 @@ async function importExcelData(fileBuffer, options = { mode: 'merge' }) {
         for (let i = 0; i < bulkOps.length; i += batchSize) {
             const batch = bulkOps.slice(i, i + batchSize);
             const result = await Alarm.bulkWrite(batch);
-            
-            totalInserted += result.upsertedCount || 0;
-            totalUpdated += result.modifiedCount || 0;
-            
+            // Log bulkWrite result details for debugging
+            try {
+                console.log('[Excel Import] bulkWrite result summary:', {
+                    upsertedCount: result.upsertedCount || result.nUpserted || 0,
+                    modifiedCount: result.modifiedCount || result.nModified || 0,
+                    matchedCount: result.matchedCount || result.nMatched || 0,
+                    insertedCount: result.insertedCount || result.nInserted || 0,
+                    upserted: result.upserted || result.getUpsertedIds && result.getUpsertedIds()
+                });
+            } catch (e) {
+                console.dir(result, { depth: 2 });
+            }
+
+            totalInserted += result.upsertedCount || result.nUpserted || 0;
+            totalUpdated += result.modifiedCount || result.nModified || 0;
+
             const processed = Math.min(i + batchSize, bulkOps.length);
             console.log(`[Excel Import] Processed ${processed} / ${bulkOps.length} records.`);
         }
@@ -66,6 +100,8 @@ async function importExcelData(fileBuffer, options = { mode: 'merge' }) {
         return {
             success: true,
             recordsRead: data.length,
+            uniqueRecords: recordsToWrite.length,
+            duplicateRows,
             insertedCount: totalInserted,
             updatedCount: totalUpdated,
             error: null

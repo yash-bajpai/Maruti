@@ -286,13 +286,20 @@ async function handleExcelUpload(event) {
             method: 'POST',
             body: formData
         });
-        
-        const result = await response.json();
-        
-        if (!response.ok) {
-            throw new Error(result.error || 'Upload failed');
+
+        // Read body exactly once as text, then attempt to parse JSON from it.
+        const rawBody = await response.text();
+        let result = null;
+        try {
+            result = rawBody ? JSON.parse(rawBody) : null;
+        } catch (parseErr) {
+            throw new Error(`Invalid server response: ${rawBody || parseErr.message}`);
         }
-        
+
+        if (!response.ok) {
+            throw new Error((result && result.error) || rawBody || 'Upload failed');
+        }
+
         closeUploadModal();
         showUploadSuccessPopup(result);
         
@@ -321,38 +328,51 @@ function showUploadSuccessPopup(result) {
 /**
  * Close the upload success popup and refresh active tab
  */
-function closeUploadSuccessPopup() {
+async function closeUploadSuccessPopup() {
     const popup = document.getElementById("upload-success-popup");
     popup.classList.add("hidden");
     
     // Refresh the currently active tab
+    // Trigger refresh (async) so UI updates without reload
     refreshActiveTabData();
 }
 
 /**
  * Refresh data in the currently active dashboard tab
  */
-function refreshActiveTabData() {
+// Fetch full alarms set from backend and update local cache used by charts
+async function fetchAllAlarms() {
+    try {
+        const res = await fetch('/api/alarms?limit=100000&page=1');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.alarms)) {
+            alarms = data.alarms;
+        }
+    } catch (err) {
+        console.error('Failed to fetch all alarms for charts:', err);
+    }
+}
+
+// Refresh data in the currently active dashboard tab (now async)
+async function refreshActiveTabData() {
     console.log(`[Upload] Refreshing active tab: ${activeTab}`);
     showToast("Refreshing dashboard data...");
-    
-    switch(activeTab) {
-        case 'dashboard':
-            renderDashboard();
-            break;
-        case 'detail':
-            renderDetailPage();
-            break;
-        case 'summary':
-            renderSummaryPage();
-            break;
-        case 'one-page':
-            initAllCharts();
-            break;
-        default:
-            renderDashboard();
+
+    try {
+        // Refresh API-driven views so metrics/cards update
+        await renderDashboard();
+        await renderDetailPage();
+        await renderSummaryPage();
+        await renderOnePage();
+
+        // Update the local alarms cache used by Chart rendering and rebuild charts
+        await fetchAllAlarms();
+        initAllCharts();
+    } catch (err) {
+        console.error('Error refreshing dashboard data:', err);
     }
-    
+
     showToast("Dashboard updated with new data");
 }
 
@@ -1067,19 +1087,19 @@ function createChartConfig(type, lineAlarms) {
                 }
             };
         case 'doughnut':
-            const statusCounts = [75, 15, 10];
-            if (lineAlarms.length > 0) {
-                const critical = lineAlarms.filter(a => a.type === "Critical").length;
-                statusCounts[2] = Math.min(40, 10 + critical * 10);
-                statusCounts[0] = 100 - statusCounts[2] - statusCounts[1];
-            }
+            const criticalCount = lineAlarms.filter(a => a.type === "Critical").length;
+            const faultCount = lineAlarms.filter(a => a.type === "Fault").length;
+            const warningCount = lineAlarms.filter(a => a.type === "Warning").length;
+            const infoCount = lineAlarms.filter(a => a.type === "Info").length;
+            const statusCounts = [criticalCount, faultCount, warningCount, infoCount].map(c => Math.max(1, c));
+            const statusLabels = ['Critical', 'Fault', 'Warning', 'Info'];
             return {
                 type: 'doughnut',
                 data: {
-                    labels: ['Running', 'Idle', 'Down'],
+                    labels: statusLabels,
                     datasets: [{
                         data: statusCounts,
-                        backgroundColor: [chartColors.blue, chartColors.lightGrey, chartColors.darkGrey]
+                        backgroundColor: [chartColors.red, '#ff9800', chartColors.lightBlue, chartColors.grey]
                     }]
                 },
                 options: { 
@@ -1113,15 +1133,37 @@ function createChartConfig(type, lineAlarms) {
                 }
             };
         case 'pareto':
+            const groupedByDesc = new Map();
+            lineAlarms.forEach(a => {
+                const desc = a.description || 'Unknown';
+                if (!groupedByDesc.has(desc)) {
+                    groupedByDesc.set(desc, { count: 0, downtime: 0 });
+                }
+                const entry = groupedByDesc.get(desc);
+                entry.count += 1;
+                entry.downtime += (a.duration || 0);
+            });
+            const paretoItems = Array.from(groupedByDesc.entries())
+                .map(([desc, data]) => ({ description: desc, count: data.count, downtime: data.downtime }))
+                .sort((a, b) => b.downtime - a.downtime)
+                .slice(0, 5);
+            const totalDowntime = paretoItems.reduce((sum, item) => sum + item.downtime, 0);
+            let cumulativeDowntime = 0;
+            const paretoLabels = paretoItems.map(item => item.description.substring(0, 12));
+            const paretoCumPercents = paretoItems.map(item => {
+                cumulativeDowntime += item.downtime;
+                return totalDowntime > 0 ? Math.round((cumulativeDowntime / totalDowntime) * 100) : 0;
+            });
+            const paretoCounts = paretoItems.map(item => item.count);
             return {
                 type: 'bar',
                 data: {
-                    labels: ['Mech', 'Elec', 'Fluid', 'Robo', 'Safe'],
+                    labels: paretoLabels,
                     datasets: [
                         {
                             type: 'line',
                             label: 'Cumulative %',
-                            data: [45, 75, 88, 96, 100],
+                            data: paretoCumPercents,
                             borderColor: chartColors.darkBlue,
                             borderWidth: 1.5,
                             yAxisID: 'y1',
@@ -1130,7 +1172,7 @@ function createChartConfig(type, lineAlarms) {
                         {
                             type: 'bar',
                             label: 'Occurrences',
-                            data: [45, 30, 13, 8, 4],
+                            data: paretoCounts,
                             backgroundColor: chartColors.blue,
                             yAxisID: 'y'
                         }

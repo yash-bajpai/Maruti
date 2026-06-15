@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
 const multer = require('multer');
+const fs = require('fs');
 const Alarm = require('./models/Alarm');
 const { importExcelData } = require('./utils/excelImport');
 
@@ -15,6 +16,13 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/maruti_ala
 
 app.use(cors());
 app.use(express.json());
+
+// Request logger: log method and path
+app.use((req, res, next) => {
+    console.log('[REQ]', req.method, req.path);
+    try { fs.appendFileSync(path.join(__dirname, 'request_paths.log'), new Date().toISOString() + ' ' + req.method + ' ' + req.path + '\n'); } catch (e) {}
+    next();
+});
 
 // Serve static frontend files from parent directory
 app.use(express.static(path.join(__dirname, '../')));
@@ -75,32 +83,44 @@ function buildMatchQuery(req) {
 app.get('/api/dashboard', async (req, res) => {
     try {
         const query = buildMatchQuery(req);
-        const alarms = await Alarm.find(query);
-        
-        const totalAlarms = alarms.length;
-        const totalDowntimeSec = alarms.reduce((acc, a) => acc + (a.duration || 0), 0);
-        const criticalCount = alarms.filter(a => a.type === 'Critical').length;
-        const distinctTypes = new Set(alarms.map(a => a.description)).size;
-        
-        const groups = {};
-        alarms.forEach(a => {
-            groups[a.description] = (groups[a.description] || 0) + (a.duration || 0);
-        });
-        let topDesc = "N/A";
-        let maxDur = 0;
-        Object.keys(groups).forEach(k => {
-            if (groups[k] > maxDur) {
-                maxDur = groups[k];
-                topDesc = k;
+
+        // Use countDocuments for accurate live counts
+        const totalAlarms = await Alarm.countDocuments(query);
+
+        // Aggregate totals and critical count
+        const agg = await Alarm.aggregate([
+            { $match: query },
+            {
+                $group: {
+                    _id: null,
+                    totalDowntimeSec: { $sum: { $ifNull: ["$duration", 0] } },
+                    criticalCount: { $sum: { $cond: [{ $eq: ["$type", "Critical"] }, 1, 0] } }
+                }
             }
-        });
+        ]);
+
+        const totals = agg[0] || { totalDowntimeSec: 0, criticalCount: 0 };
+
+        // Count distinct descriptions
+        const distinctTypes = await Alarm.distinct('description', query).then(d => Array.isArray(d) ? d.length : 0);
+
+        // Determine top alarm by total downtime using aggregation
+        const top = await Alarm.aggregate([
+            { $match: query },
+            { $group: { _id: "$description", totalDowntime: { $sum: { $ifNull: ["$duration", 0] } } } },
+            { $sort: { totalDowntime: -1 } },
+            { $limit: 1 },
+            { $project: { _id: 0, description: "$_id", totalDowntime: 1 } }
+        ]);
+
+        const topAlarm = top.length > 0 ? top[0].description : "N/A";
 
         res.json({
             totalAlarms,
-            totalDowntimeSec,
-            criticalCount,
+            totalDowntimeSec: totals.totalDowntimeSec || 0,
+            criticalCount: totals.criticalCount || 0,
             distinctTypes,
-            topAlarm: topDesc
+            topAlarm
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -483,50 +503,94 @@ app.get('/api/line-analysis/:line', async (req, res) => {
 // POST /api/upload-excel
 // Handles admin Excel file uploads with merge or replace modes
 app.post('/api/upload-excel', upload.single('file'), async (req, res) => {
+    console.log('UPLOAD ROUTE HIT');
+    try { fs.appendFileSync(path.join(__dirname,'upload_route.log'), new Date().toISOString() + ' UPLOAD ROUTE HIT\n'); } catch(e) {}
+    console.log('[Upload] /api/upload-excel entered', { method: req.method, path: req.path });
+
     try {
+        console.log('[Upload] file received', { file: req.file ? req.file.originalname : null, body: req.body });
+
         if (!req.file) {
-            return res.status(400).json({ error: 'No file uploaded' });
+            console.log('[Upload] No file uploaded');
+            return res.status(400).json({ success: false, error: 'No file uploaded' });
         }
         
         const uploadMode = req.body.uploadMode || 'merge';
         const startTime = Date.now();
+        const beforeCount = await Alarm.countDocuments();
         
         // Validate upload mode
         if (!['merge', 'replace'].includes(uploadMode)) {
-            return res.status(400).json({ error: 'Invalid upload mode. Must be "merge" or "replace".' });
+            console.log('[Upload] Invalid mode', uploadMode);
+            return res.status(400).json({ success: false, error: 'Invalid upload mode. Must be "merge" or "replace".' });
         }
         
-        console.log(`[Upload] Starting upload: mode=${uploadMode}, file=${req.file.originalname}`);
+        console.log(`[Upload] Starting upload: mode=${uploadMode}, file=${req.file.originalname}`, { beforeCount });
         
         // Use shared import utility
         const result = await importExcelData(req.file.buffer, { mode: uploadMode });
         
         if (!result.success) {
-            return res.status(400).json({ 
-                error: result.error || 'Excel import failed' 
-            });
+            console.log('[Upload] Import failed', result.error);
+            return res.status(500).json({ success: false, error: result.error || 'Excel import failed' });
         }
-        
+
+        // After successful import, log DB counts and import details for debugging
+        let finalCount = null;
+        try {
+            finalCount = await Alarm.countDocuments();
+            console.log('[Upload] Import result:', {
+                beforeCount,
+                finalCount,
+                recordsRead: result.recordsRead,
+                uniqueRecords: result.uniqueRecords,
+                duplicateRows: result.duplicateRows,
+                insertedCount: result.insertedCount,
+                updatedCount: result.updatedCount,
+                timeTakenSec: Math.round((Date.now() - startTime) / 1000)
+            });
+        } catch (e) {
+            console.error('[Upload] Error fetching final DB count:', e && e.message);
+        }
+
         const timeTaken = Math.round((Date.now() - startTime) / 1000);
-        
-        console.log(`[Upload] Success: ${result.recordsRead} read, ${result.insertedCount} inserted, ${result.updatedCount} updated, ${timeTaken}s`);
-        
-        res.json({
+
+        const responsePayload = {
             success: true,
+            uploadMode,
             filename: req.file.originalname,
             recordsRead: result.recordsRead,
+            uniqueRecords: result.uniqueRecords,
+            duplicateRows: result.duplicateRows,
             insertedCount: result.insertedCount,
             updatedCount: result.updatedCount,
+            beforeCount,
+            finalCount,
             timeTaken
-        });
+        };
+
+        console.log('[Upload] Sending response', responsePayload);
+        res.json(responsePayload);
         
     } catch (err) {
-        console.error('[Upload] Error:', err.message);
-        res.status(500).json({ error: err.message });
+        console.error('[Upload] Error:', err);
+        res.status(500).json({ success: false, error: err.message });
     }
+});
+
+// API error handler to return JSON instead of HTML
+app.use((err, req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+        console.error('[API ERROR]', err);
+        return res.status(500).json({ success: false, error: err.message || 'Internal Server Error' });
+    }
+    next(err);
 });
 
 // Fallback for SPA or unknown routes
 app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ success: false, error: 'API route not found' });
+    }
     res.sendFile(path.join(__dirname, '../index.html'));
 });
